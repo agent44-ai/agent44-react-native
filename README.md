@@ -4,9 +4,9 @@ Add customer support to your React Native app in a few minutes: a chat with your
 
 Works on **iOS and Android**, in **Expo** (including Expo Go) and **bare React Native**. The package is pure TypeScript: no native module of its own, so there's nothing to link and no `pod install` beyond what its peer dependencies need.
 
-It's the React Native port of [agent44 for Flutter](https://github.com/harithwick/agent44-flutter): the same API calls, the same behaviour, the same screens.
+It's the React Native port of [agent44 for Flutter](https://github.com/agent44-ai/agent44-flutter): the same API calls, the same behaviour, the same screens.
 
-The package is `@agent44/react-native` on npm. Also available for [Flutter](https://github.com/harithwick/agent44-flutter), [iOS](https://github.com/harithwick/agent44-ios) and [Android](https://github.com/harithwick/agent44-android).
+The package is `@agent44/react-native` on npm. Also available for [Flutter](https://github.com/agent44-ai/agent44-flutter), [iOS](https://github.com/agent44-ai/agent44-ios) and [Android](https://github.com/agent44-ai/agent44-android).
 
 **Guides:** [agent44 for React Native](https://agent44.ai/platforms/react-native) · [Add support chat to a React Native app](https://agent44.ai/blog/react-native-support-chat) · [Force an app update in React Native](https://agent44.ai/blog/force-update-ios-android-react-native) · [Show a What's New screen](https://agent44.ai/blog/whats-new-screen) · [developer docs](https://agent44.ai/help-center/developers)
 
@@ -657,7 +657,7 @@ Compared with agent44 for Flutter 0.7.0:
 
 ## Other platforms
 
-agent44 for [Flutter](https://github.com/harithwick/agent44-flutter), [iOS](https://github.com/harithwick/agent44-ios) and [Android](https://github.com/harithwick/agent44-android) talk to agent44 in the same way, so a user's conversations follow them across your apps.
+agent44 for [Flutter](https://github.com/agent44-ai/agent44-flutter), [iOS](https://github.com/agent44-ai/agent44-ios) and [Android](https://github.com/agent44-ai/agent44-android) talk to agent44 in the same way, so a user's conversations follow them across your apps.
 
 ---
 

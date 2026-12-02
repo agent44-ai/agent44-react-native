@@ -4,7 +4,7 @@ Guidance for Claude (and humans) working on agent44 for React Native. Keep it cu
 
 ## What this is
 
-`@agent44/react-native`, the React Native SDK for [agent44](https://agent44.ai): support chat, help center with Ask AI, in-app messages (force updates, What's New…), push. It's a port of **agent44-flutter** (`harithwick/agent44-flutter`) and talks to the same API (`api.agent44.ai/v1`, server in `harithwick/agent44-nextjs`).
+`@agent44/react-native`, the React Native SDK for [agent44](https://agent44.ai): support chat, help center with Ask AI, in-app messages (force updates, What's New…), push. It's a port of **agent44-flutter** (`agent44-ai/agent44-flutter`) and talks to the same API (`api.agent44.ai/v1`, server in `harithwick/agent44-nextjs`).
 
 **Keep it in step with agent44-flutter and the server contracts.** Wire behaviour (endpoints, headers, query parameters, body fields, retry and polling rules, what's stored on the device) must match the Flutter SDK exactly. Where Flutter and the server disagree, the server wins: `app/api/v1/**` in agent44-nextjs, and its contracts in `docs/sdk/*.md` and `docs/developers/api-*.md`. When you port a change from Flutter, port its tests too.
 
@@ -46,3 +46,7 @@ npm run build       # react-native-builder-bob → lib/
 ```
 
 CI (`.github/workflows/ci.yml`) runs all three on every push and pull request.
+
+## Releasing
+
+Trunk-based: `main` only, squash-merged PRs with Conventional Commit titles, and a `vX.Y.Z` tag runs `.github/workflows/release.yml`. The steps are in `RELEASING.md`; contributor rules in `CONTRIBUTING.md`.

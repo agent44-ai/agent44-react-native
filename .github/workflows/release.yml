@@ -1,0 +1,79 @@
+name: Release
+
+# Push a tag vX.Y.Z on main to release (RELEASING.md). Nothing here runs on branches.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+", "v[0-9]+.[0-9]+.[0-9]+-*"]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+# The organization token is read-only. Only the publish job widens that.
+permissions:
+  contents: read
+
+jobs:
+  # The same checks as CI (.github/workflows/ci.yml).
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Tag matches package.json and src/version.ts
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          v=$(node -p "require('./package.json').version")
+          [ "$v" = "$version" ] || { echo "::error::Tag $GITHUB_REF_NAME but package.json says $v"; exit 1; }
+          grep -q "\"$version\"\|'$version'" src/version.ts || { echo "::error::src/version.ts doesn't say $version"; exit 1; }
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm test -- --ci
+      - run: npm run build
+      - name: Package contents
+        run: npm pack --dry-run
+
+  publish:
+    needs: checks
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: write
+      id-token: write # npm trusted publishing signs in with GitHub's OIDC token. No npm token.
+    steps:
+      - uses: actions/checkout@v4
+      # Trusted publishing needs npm 11.5.1 or newer: Node 24 ships with it.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - name: Publish to npm
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          tag=latest
+          case "$version" in *-*) tag=next ;; esac
+          if npm view "@agent44/react-native@${version}" version >/dev/null 2>&1; then
+            echo "Version ${version} is already published."
+          else
+            npm publish --provenance --access public --tag "$tag"
+          fi
+      - name: GitHub release with the changelog's notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "GitHub release $GITHUB_REF_NAME already exists."
+            exit 0
+          fi
+          awk -v v="$version" 'index($0, "## " v) == 1 { f = 1; next } /^## / { f = 0 } f' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "See CHANGELOG.md." > notes.md
+          flags=""
+          case "$version" in *-*) flags="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md $flags

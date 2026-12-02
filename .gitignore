@@ -12,3 +12,14 @@ example/android/
 .vscode/
 *.tgz
 example/package-lock.json
+
+# Secrets and signing files never belong here.
+.env
+.env.*
+!example/.env.example
+*.jks
+*.keystore
+*.p8
+*.p12
+google-services.json
+GoogleService-Info.plist

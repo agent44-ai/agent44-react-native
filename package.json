@@ -5,10 +5,10 @@
   "homepage": "https://agent44.ai/platforms/react-native",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/harithwick/agent44-react-native.git"
+    "url": "git+https://github.com/agent44-ai/agent44-react-native.git"
   },
   "bugs": {
-    "url": "https://github.com/harithwick/agent44-react-native/issues"
+    "url": "https://github.com/agent44-ai/agent44-react-native/issues"
   },
   "license": "MIT",
   "keywords": [
