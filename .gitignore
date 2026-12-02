@@ -1,0 +1,14 @@
+node_modules/
+lib/
+coverage/
+.expo/
+example/node_modules/
+example/.expo/
+example/ios/
+example/android/
+*.log
+.DS_Store
+.idea/
+.vscode/
+*.tgz
+example/package-lock.json
