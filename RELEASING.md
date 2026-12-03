@@ -1,6 +1,6 @@
 # Releasing
 
-How agent44 for React Native is developed and released. It's published to npm (`@agent44/react-native`).
+How agent44 for React Native is developed and released. It's published to npm (`@agent44/react-native`). The product website is [agent44.ai](https://agent44.ai).
 
 Merge pull requests to `main`. When users will notice a change, add a line under `## Unreleased` in `CHANGELOG.md`. To ship, open a pull request that bumps the version and moves `## Unreleased` to the new version, merge it, and push a `vX.Y.Z` tag.
 
