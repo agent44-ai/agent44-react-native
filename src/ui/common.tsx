@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   Dimensions,
   Keyboard,
   KeyboardAvoidingView,
@@ -26,7 +27,7 @@ import { isRelease } from '../core/log';
 import type { MessengerSettings } from '../models/messenger';
 import { useAgent44Ui } from './context';
 import { Glyph, type GlyphName } from './glyph';
-import { Skeleton } from './motion';
+import { motion, motionSwitch, Skeleton, useReduceMotion } from './motion';
 import { greetingWaves, plainGreeting } from './strings';
 
 type Variant = 'title' | 'heading' | 'subheading' | 'body' | 'bodyStrong' | 'small' | 'tiny' | 'label';
@@ -438,19 +439,49 @@ export function Avatar({ name, url, size = 32, borderColor }: { name: string; ur
   );
 }
 
-/** The workspace's logo, or its initial on the brand colour. */
+/**
+ * The workspace's logo, or its initial on the brand colour. While the settings or the logo are
+ * still loading it's a pulsing placeholder, never a solid square, and the logo fades in (M12).
+ */
 export function LogoTile({ settings, size = 40 }: { settings?: MessengerSettings; size?: number }) {
   const { palette } = useAgent44Ui();
+  const reduce = useReduceMotion();
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const shown = useRef(new Animated.Value(motionSwitch.animate ? 0 : 1)).current;
   const name = settings?.name ?? '';
+  const logo = settings?.logoUrl && !failed ? settings.logoUrl : undefined;
+  const radius = size * 0.28;
+  const onLoad = () => {
+    setLoaded(true);
+    if (!motionSwitch.animate) return shown.setValue(1);
+    Animated.timing(shown, { toValue: 1, duration: reduce ? motion.micro : motion.short, easing: motion.enter, useNativeDriver: true }).start();
+  };
+  if (!settings) return <Skeleton color={palette.chip} width={size} height={size} radius={radius} />;
   return (
     <View
-      style={{ width: size, height: size, borderRadius: size * 0.28, overflow: 'hidden', backgroundColor: palette.brandFill, alignItems: 'center', justifyContent: 'center' }}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: radius,
+        overflow: 'hidden',
+        backgroundColor: logo ? undefined : palette.brandFill,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {settings?.logoUrl && !failed ? (
-        <Image source={{ uri: settings.logoUrl }} style={{ width: size, height: size }} onError={() => setFailed(true)} />
+      {logo ? (
+        <>
+          {loaded ? null : <Skeleton color={palette.chip} width={size} height={size} radius={radius} style={StyleSheet.absoluteFill} />}
+          <Animated.Image
+            source={{ uri: logo }}
+            style={{ width: size, height: size, backgroundColor: palette.chip, opacity: shown }}
+            onLoad={onLoad}
+            onError={() => setFailed(true)}
+          />
+        </>
       ) : (
         <Text allowFontScaling={false} style={{ color: palette.onBrand, fontSize: size * 0.47, fontWeight: '700' }}>
           {(name.trim()[0] ?? 'a').toUpperCase()}

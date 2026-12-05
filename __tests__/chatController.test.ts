@@ -51,6 +51,21 @@ describe('ChatController', () => {
     expect(events[events.length - 1]).toBe('chatClosed');
   });
 
+  it('shows the question of a quick-reply picker the app showed, with its chips', async () => {
+    const { client } = await make((r) => (r.url.endsWith('/v1/messenger') ? { body: { name: 'Acme' } } : { body: { conversation: conversationJson('c1'), messages: [] } }));
+    const chat = new ChatController(client, { conversationId: 'c1', describe: String });
+    client.showMessage({
+      type: 'picker',
+      id: 'topic',
+      text: 'What is it about?',
+      style: 'quick_replies',
+      choices: [{ value: 'bug', label: 'A bug' }],
+    });
+    const entries = chat.entries();
+    expect(entries[entries.length - 1]!.body).toBe('What is it about?');
+    expect(chat.quickReplies(entries)?.picker.choices.map((c) => c.label)).toEqual(['A bug']);
+  });
+
   it('backs off after failures and follows the server hint within 2–60 s', async () => {
     const { client } = await make(() => ({ status: 204 }));
     const chat = new ChatController(client, { conversationId: 'c1', describe: String });

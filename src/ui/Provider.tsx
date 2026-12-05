@@ -246,7 +246,9 @@ function StackScreen({
     ? { opacity: t }
     : pushed
       ? {
-          opacity: t,
+          // Opaque by halfway (the first ~50 ms on the enter curve), so the screen below doesn't
+          // show through the one coming in.
+          opacity: t.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1, 1] }),
           transform: [{ translateX: t.interpolate({ inputRange: [0, 1], outputRange: [(I18nManager.isRTL ? -width : width) / 3, 0] }) }],
         }
       : { transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }] };

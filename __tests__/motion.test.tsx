@@ -1,5 +1,11 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
+
+import { parseMessageContent, type PickerContent } from '../src/models/content';
+import { makePalette } from '../src/theme/theme';
+import { Agent44UiContext, type Agent44Ui } from '../src/ui/context';
+import { QuickReplies } from '../src/ui/messenger/QuickReplies';
+import { defaultStrings } from '../src/ui/strings';
 
 import { Enter, motion, motionSwitch } from '../src/ui/motion';
 
@@ -35,5 +41,35 @@ describe('motion', () => {
     expect(motion.enter(0.25)).toBeGreaterThan(0.5);
     expect(motion.leave(0.25)).toBeLessThan(0.1);
     expect(motion.move(0.5)).toBeCloseTo(0.5, 2);
+  });
+
+  it('keeps a tapped quick reply and fades the others out, until the answer is back', () => {
+    const ui = { palette: makePalette('#2F6BFF', false), strings: defaultStrings } as unknown as Agent44Ui;
+    const picker = parseMessageContent({
+      type: 'picker',
+      id: 'topic',
+      text: 'Pick one',
+      style: 'quick_replies',
+      choices: [
+        { value: 'a', label: 'A bug' },
+        { value: 'b', label: 'A question' },
+      ],
+    }) as PickerContent;
+    const choose = jest.fn();
+    const view = (onChoose?: typeof choose) => (
+      <Agent44UiContext.Provider value={ui}>
+        <QuickReplies picker={picker} onChoose={onChoose} />
+      </Agent44UiContext.Provider>
+    );
+    const { rerender } = render(view(choose));
+    expect(screen.queryByTestId('a44-chip-leaving')).toBeNull();
+    fireEvent.press(screen.getByLabelText('A bug'));
+    expect(choose).toHaveBeenCalledTimes(1);
+    rerender(view(undefined));
+    expect(screen.getAllByTestId('a44-chip-leaving')).toHaveLength(1);
+    expect(screen.getByLabelText('A bug')).toBeTruthy();
+    // The answer couldn't be sent: every chip comes back.
+    rerender(view(choose));
+    expect(screen.queryByTestId('a44-chip-leaving')).toBeNull();
   });
 });

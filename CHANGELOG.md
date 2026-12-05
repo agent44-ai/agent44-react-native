@@ -14,6 +14,12 @@
 - Plural forms in strings, ICU style: `'{n, plural, one {# minute ago} other {# minutes ago}}'`, chosen by the device's language. The README says how to supply translations (the SDK ships English only).
 - Strings: `back`, `audio`, `supportUnavailable`, `keySetupTitle`, `keySetupHowTo`, `keySetupSteps`, `keySetupDebugOnly`, and the error sentences `errorRateLimited`, `errorServer`, `errorNotFound`, `errorUnauthorized`, `errorRejected`.
 
+### Fixed
+
+- A quick-reply question shown with `Agent44.showMessage` lost its text in the chat: only its chips showed.
+- Tapping a quick reply greyed out every chip; now the tapped one stays and the others fade out.
+- The workspace logo showed a solid square of the brand colour while it loaded; it's now a placeholder that fades into the logo.
+
 ### Changed
 
 - The chat matches Flutter's: the time next to the team's name and under the user's last message in a group ("Sent · 14:05" under the newest), "Today" / "Yesterday" / the date over each day, a Send button with its paper plane (44pt high, greyed until there's something to send), and a paperclip and a photo button side by side instead of one button and a menu.
