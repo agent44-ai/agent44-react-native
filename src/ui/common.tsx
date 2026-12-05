@@ -12,14 +12,13 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
   type ImageSourcePropType,
   type StyleProp,
   type TextProps,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Agent44Error } from '../core/errors';
 import { openExternal, POWERED_BY_URL } from '../core/links';
@@ -132,16 +131,39 @@ export function Screen({ title, actions, children, scroll = true }: { title?: st
 }
 
 /**
- * Keeps `children`'s bottom (a message box) on top of the keyboard. On iOS the keyboard
- * avoidance needs the distance from the top of the window to this view: measured, not a
- * fixed guess, so it's right on iPads, older iPhones, in a sheet and inside the app's own
- * layout (`Agent44Embed`). It's measured again once the screen has slid in, when the
- * window changes and as the keyboard opens. On Android the SDK's screens sit in a
- * translucent modal, where adjustResize doesn't apply, and the keyboard's height leaves
- * out the bottom inset (navigation bar) the screen is already padded by: it's added back.
+ * Whether a phone's keyboard leaves too little room for a screen's top bar: the keyboard is up
+ * and the window is short (a phone sideways). The chat and Ask AI then drop their top bar, so the
+ * message box and Send stay above the keyboard; the bar comes back when the keyboard closes.
+ */
+export function useKeyboardCrowded(): boolean {
+  const { height } = useWindowDimensions();
+  const [shown, setShown] = useState(() => Keyboard.isVisible());
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setShown(true));
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setShown(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return shown && height < 500;
+}
+
+/**
+ * Keeps `children`'s bottom (a message box, the end of a list) on top of the keyboard,
+ * wherever this view sits: under a header, in a sheet or inside the app's own layout
+ * (`Agent44Embed`). Its place in the window is measured, not guessed.
  */
 export function KeyboardAware({ children }: { children: ReactNode }) {
-  const bottomInset = useSafeAreaInsets().bottom;
+  return Platform.OS === 'ios' ? <KeyboardAwareIos>{children}</KeyboardAwareIos> : <KeyboardAwareAndroid>{children}</KeyboardAwareAndroid>;
+}
+
+/**
+ * On iOS `KeyboardAvoidingView` needs the distance from the top of the window to this
+ * view. It's measured again once the screen has slid in, when the window changes and as
+ * the keyboard opens.
+ */
+function KeyboardAwareIos({ children }: { children: ReactNode }) {
   const frame = useRef<View>(null);
   const [top, setTop] = useState(0);
   const measure = useCallback(() => {
@@ -150,7 +172,6 @@ export function KeyboardAware({ children }: { children: ReactNode }) {
     });
   }, []);
   useEffect(() => {
-    if (Platform.OS !== 'ios') return;
     // After the screen's slide-in (its transform moves it while it animates).
     const timer = setTimeout(measure, 450);
     const keyboard = Keyboard.addListener('keyboardWillShow', measure);
@@ -162,10 +183,55 @@ export function KeyboardAware({ children }: { children: ReactNode }) {
     };
   }, [measure]);
   return (
-    <View ref={frame} style={styles.fill} onLayout={Platform.OS === 'ios' ? measure : undefined} collapsable={false}>
-      <KeyboardAvoidingView style={styles.fill} behavior="padding" keyboardVerticalOffset={Platform.OS === 'ios' ? top : bottomInset}>
+    <View ref={frame} style={styles.fill} onLayout={measure} collapsable={false}>
+      <KeyboardAvoidingView style={styles.fill} behavior="padding" keyboardVerticalOffset={top}>
         {children}
       </KeyboardAvoidingView>
+    </View>
+  );
+}
+
+/**
+ * On Android the SDK's screens sit in a translucent modal, where adjustResize doesn't
+ * apply. The padding is how far this view reaches below the keyboard's top edge, so it's
+ * also right (nothing) where the app's own window did resize.
+ */
+function KeyboardAwareAndroid({ children }: { children: ReactNode }) {
+  const frame = useRef<View>(null);
+  const keyboardTop = useRef<number | undefined>(undefined);
+  const [padding, setPadding] = useState(0);
+  const update = useCallback(() => {
+    const edge = keyboardTop.current;
+    if (edge === undefined) {
+      setPadding(0);
+      return;
+    }
+    frame.current?.measure((_x, _y, _width, height, _pageX, pageY) => {
+      if (keyboardTop.current === edge && Number.isFinite(pageY + height)) setPadding(Math.max(0, pageY + height - edge));
+    });
+  }, []);
+  useEffect(() => {
+    // Already open (the app's own field, in an embedded screen)?
+    if (Keyboard.isVisible()) keyboardTop.current = Keyboard.metrics()?.screenY;
+    // Again after the screen's slide-in, whose transform moves what's measured.
+    const timer = setTimeout(update, 450);
+    const shown = Keyboard.addListener('keyboardDidShow', (event) => {
+      keyboardTop.current = event.endCoordinates.screenY;
+      update();
+    });
+    const hidden = Keyboard.addListener('keyboardDidHide', () => {
+      keyboardTop.current = undefined;
+      update();
+    });
+    return () => {
+      clearTimeout(timer);
+      shown.remove();
+      hidden.remove();
+    };
+  }, [update]);
+  return (
+    <View ref={frame} style={[styles.fill, { paddingBottom: padding }]} onLayout={update} collapsable={false}>
+      {children}
     </View>
   );
 }

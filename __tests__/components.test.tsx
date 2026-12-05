@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Dimensions, Text } from 'react-native';
+import { Dimensions, Keyboard, Text } from 'react-native';
 
 import { Agent44 } from '../src/agent44';
 import { MemoryStorage } from '../src/core/storage';
@@ -227,11 +227,55 @@ describe('messenger layout', () => {
     expect(screen.getByRole('tab', { name: /Messages/ })).toBeTruthy();
   });
 
-  it('on a phone, has the logo on top and the tabs in a bar', async () => {
+  it('on a phone, has the logo and the name on top and the tabs in a bar', async () => {
     jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
     await openMessenger();
-    expect(screen.queryByText('Acme')).toBeNull();
+    // The name beside the logo, as in Flutter and on the web.
+    expect(screen.getByText('Acme')).toBeTruthy();
     expect(screen.getByRole('tab', { name: /Messages/ })).toBeTruthy();
     expect(screen.getByText('We refunded it')).toBeTruthy();
+  });
+});
+
+describe('help search', () => {
+  it('searches the same words again on "Try again"', async () => {
+    let online = false;
+    const fetch = fakeFetch((r) => {
+      if (r.url.includes('/v1/help/search')) return online ? { body: { results: [{ id: 'a1', title: 'Refunds', url: 'https://a.test/refunds' }] } } : { status: 403, body: { error: 'no' } };
+      return handler(r);
+    });
+    await configure(fetch);
+    render(
+      <Agent44Provider>
+        <Text>My app</Text>
+      </Agent44Provider>,
+    );
+    await act(async () => {
+      void Agent44.showHelpSearch({ query: 'refund' });
+    });
+    const retry = await screen.findByText('Try again');
+    const searches = () => fetch.requests.filter((c) => c.url.includes('/v1/help/search')).length;
+    const before = searches();
+    online = true;
+    fireEvent.press(retry);
+    await waitFor(() => expect(searches()).toBeGreaterThan(before));
+    await waitFor(() => expect(screen.queryByText('Try again')).toBeNull());
+  });
+});
+
+describe('the keyboard', () => {
+  it('closes when an SDK screen opens over a text field', async () => {
+    await configure();
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => undefined);
+    render(
+      <Agent44Provider>
+        <Text>My app</Text>
+      </Agent44Provider>,
+    );
+    await act(async () => {
+      void Agent44.showConversations();
+    });
+    expect(dismiss).toHaveBeenCalled();
+    dismiss.mockRestore();
   });
 });

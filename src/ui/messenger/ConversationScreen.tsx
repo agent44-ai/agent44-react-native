@@ -4,7 +4,7 @@ import { AccessibilityInfo, ActivityIndicator, AppState, FlatList, Pressable, St
 import { ChatController, type ChatEntry } from '../../messenger/chatController';
 import { isFromAiAgent } from '../../models/conversation';
 import { introMentionsReplyTime } from '../../models/messenger';
-import { ErrorView, Greeting, KeyboardAware, LoadingView, RoundButton, SystemNote, TeamAvatars, TextButton, TopBar, Txt } from '../common';
+import { ErrorView, Greeting, KeyboardAware, LoadingView, RoundButton, SystemNote, TeamAvatars, TextButton, TopBar, Txt, useKeyboardCrowded } from '../common';
 import { useAgent44Ui } from '../context';
 import { Enter, motion } from '../motion';
 import { Glyph } from '../glyph';
@@ -68,6 +68,7 @@ export function ConversationScreen(props: ConversationScreenProps) {
 }
 
 function Chat({ chat, initialMessage }: { chat: ChatController; initialMessage?: string }) {
+  const crowded = useKeyboardCrowded();
   const ui = useAgent44Ui();
   const { palette, strings } = ui;
   useSyncExternalStore(
@@ -174,6 +175,8 @@ function Chat({ chat, initialMessage }: { chat: ChatController; initialMessage?:
             ) : null}
           </View>
         }
+        // Inverted, so the footer is the top: it takes the room a short chat leaves, with the team card at its top.
+        ListFooterComponentStyle={styles.threadTop}
         onEndReached={() => void chat.loadOlder()}
         onEndReachedThreshold={0.4}
         contentContainerStyle={styles.thread}
@@ -198,16 +201,19 @@ function Chat({ chat, initialMessage }: { chat: ChatController; initialMessage?:
 
   return (
     <View style={styles.fill}>
-      <TopBar
-        actions={
-          <>
-            {settings?.showHelp && help ? (
-              <RoundButton glyph="search" label={strings.searchHelpTooltip} onPress={() => void ui.nav.push({ name: 'helpSearch', returnToChat: true })} />
-            ) : null}
-            <RoundButton glyph="chats" label={strings.history} onPress={() => void ui.nav.push({ name: 'conversations' })} />
-          </>
-        }
-      />
+      {/* A phone sideways with the keyboard up has room for the messages and the composer only. */}
+      {crowded ? null : (
+        <TopBar
+          actions={
+            <>
+              {settings?.showHelp && help ? (
+                <RoundButton glyph="search" label={strings.searchHelpTooltip} onPress={() => void ui.nav.push({ name: 'helpSearch', returnToChat: true })} />
+              ) : null}
+              <RoundButton glyph="chats" label={strings.history} onPress={() => void ui.nav.push({ name: 'conversations' })} />
+            </>
+          }
+        />
+      )}
       <KeyboardAware>
         <View style={styles.fill}>{body}</View>
         {quickReplies ? (
@@ -312,7 +318,8 @@ function RatingCard({ onRate }: { onRate: (rating: number, comment?: string) => 
 const styles = StyleSheet.create({
   greeting: { fontWeight: '500' },
   fill: { flex: 1 },
-  thread: { paddingHorizontal: 16, paddingVertical: 12 },
+  thread: { flexGrow: 1, paddingHorizontal: 16, paddingVertical: 12 },
+  threadTop: { flexGrow: 1 },
   cardPad: { paddingHorizontal: 16, paddingTop: 4 },
   older: { paddingVertical: 12, alignItems: 'center' },
   center: { textAlign: 'center' },

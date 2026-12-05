@@ -1,4 +1,6 @@
+import { useContext } from 'react';
 import { StyleSheet, Text, useColorScheme, type StyleProp, type ViewStyle } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { Agent44 } from '../../agent44';
 import { makePalette, resolveBrand } from '../../theme/theme';
@@ -9,7 +11,7 @@ import { Enter, PressScale } from '../motion';
 export interface Agent44LauncherProps {
   /** Overrides the side set in agent44 (Settings › Messenger). */
   position?: 'left' | 'right';
-  /** Distance from the bottom edge. Default 24. */
+  /** Distance from the bottom edge, above any navigation bar or taskbar the app draws behind. Default 24. */
   bottom?: number;
   /** What a tap opens: the chat (default) or the messenger. */
   opens?: 'chat' | 'messenger';
@@ -27,6 +29,9 @@ export function Agent44Launcher({ position, bottom = 24, opens = 'chat', style }
   const settings = useAgent44Settings();
   const unread = useAgent44UnreadCount();
   const scheme = useColorScheme();
+  // Clear of the navigation bar or taskbar when the app draws edge to edge (Android 15+, tablets'
+  // taskbar): the app's SafeAreaProvider says how far; without one, the old 24pt from the edge.
+  const inset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   if (!configured || disabled) return null;
   const theme = Agent44.theme;
   const palette = makePalette(resolveBrand(theme, settings?.brandColor), theme.colorScheme ? theme.colorScheme === 'dark' : scheme === 'dark');
@@ -38,7 +43,7 @@ export function Agent44Launcher({ position, bottom = 24, opens = 'chat', style }
       onPress={() => void (opens === 'messenger' ? Agent44.showMessenger() : Agent44.openChat())}
       accessibilityRole="button"
       accessibilityLabel={label}
-      wrapperStyle={[styles.position, { bottom }, side === 'left' ? { left: 20 } : { right: 20 }, style]}
+      wrapperStyle={[styles.position, { bottom: bottom + inset }, side === 'left' ? { left: 20 } : { right: 20 }, style]}
       style={[styles.launcher, { backgroundColor: palette.brandFill }]}
     >
       <HorizonEyes color={palette.onBrand} size={28} />

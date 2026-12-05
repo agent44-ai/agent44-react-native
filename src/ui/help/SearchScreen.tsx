@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import type { HelpArticleSummary } from '../../models/help';
-import { EmptyView, ErrorView, NavButton, PrimaryButton, Row, Txt } from '../common';
+import { EmptyView, ErrorView, KeyboardAware, NavButton, PrimaryButton, Row, Txt } from '../common';
 import { useAgent44Ui } from '../context';
 import { Glyph } from '../glyph';
 
@@ -15,6 +15,8 @@ export function HelpSearchScreen({ query: initialQuery = '', returnToChat }: { q
   const [error, setError] = useState<unknown>();
   const [loading, setLoading] = useState(false);
   const [aiAnswers, setAiAnswers] = useState(false);
+  // Goes up on "Try again": the same words are searched again.
+  const [attempt, setAttempt] = useState(0);
   const generation = useRef(0);
 
   useEffect(() => {
@@ -47,7 +49,7 @@ export function HelpSearchScreen({ query: initialQuery = '', returnToChat }: { q
       }
     }, 250);
     return () => clearTimeout(timer);
-  }, [query, ui.client]);
+  }, [query, attempt, ui.client]);
 
   const contact = () => {
     void ui.client.help.trackContactClick();
@@ -79,39 +81,42 @@ export function HelpSearchScreen({ query: initialQuery = '', returnToChat }: { q
           ) : null}
         </View>
       </View>
-      {error !== undefined ? (
-        <ErrorView error={error} onRetry={() => setQuery((q) => `${q}`)} />
-      ) : (
-        <FlatList
-          data={results ?? []}
-          keyExtractor={(a) => a.id}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.list}
-          renderItem={({ item, index }) => (
-            <View style={[styles.item, { backgroundColor: palette.card, borderColor: palette.border }, index === 0 && styles.first, index === (results?.length ?? 0) - 1 && styles.last]}>
-              <Row
-                glyph="document"
-                title={item.title}
-                subtitle={(item.snippet ?? item.excerpt)?.replace(/[«»]/g, '')}
-                onPress={() => void ui.nav.push({ name: 'article', articleId: item.id, title: item.title, url: item.url })}
-                last
-              />
-            </View>
-          )}
-          ListEmptyComponent={results ? <EmptyView text={strings.noResults} glyph="search" /> : null}
-          ListFooterComponent={
-            results ? (
-              <View style={styles.footer}>
-                <Txt variant="label" tone="muted">
-                  {strings.cantFindIt}
-                </Txt>
-                {aiAnswers ? <PrimaryButton label={strings.askAi} glyph="sparkle" tone="brand" onPress={() => void ui.nav.push({ name: 'askAi', question: query.trim() })} /> : null}
-                <PrimaryButton label={strings.contactTeam} glyph="chat" onPress={contact} />
+      <KeyboardAware>
+        {error !== undefined ? (
+          <ErrorView error={error} onRetry={() => setAttempt((n) => n + 1)} />
+        ) : (
+          <FlatList
+            data={results ?? []}
+            keyExtractor={(a) => a.id}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            contentContainerStyle={styles.list}
+            renderItem={({ item, index }) => (
+              <View style={[styles.item, { backgroundColor: palette.card, borderColor: palette.border }, index === 0 && styles.first, index === (results?.length ?? 0) - 1 && styles.last]}>
+                <Row
+                  glyph="document"
+                  title={item.title}
+                  subtitle={(item.snippet ?? item.excerpt)?.replace(/[«»]/g, '')}
+                  onPress={() => void ui.nav.push({ name: 'article', articleId: item.id, title: item.title, url: item.url })}
+                  last
+                />
               </View>
-            ) : null
-          }
-        />
-      )}
+            )}
+            ListEmptyComponent={results ? <EmptyView text={strings.noResults} glyph="search" /> : null}
+            ListFooterComponent={
+              results ? (
+                <View style={styles.footer}>
+                  <Txt variant="label" tone="muted">
+                    {strings.cantFindIt}
+                  </Txt>
+                  {aiAnswers ? <PrimaryButton label={strings.askAi} glyph="sparkle" tone="brand" onPress={() => void ui.nav.push({ name: 'askAi', question: query.trim() })} /> : null}
+                  <PrimaryButton label={strings.contactTeam} glyph="chat" onPress={contact} />
+                </View>
+              ) : null
+            }
+          />
+        )}
+      </KeyboardAware>
     </View>
   );
 }

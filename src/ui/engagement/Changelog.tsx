@@ -37,7 +37,8 @@ export function MainImage({ src, media }: { src: string; media: MediaResolver })
   return (
     <View
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={[styles.mainImage, { backgroundColor: palette.chip }]}
+      // Beside the messenger's rail 16:9 across the column would fill the screen.
+      style={[styles.mainImage, width > 640 ? styles.mainImageWide : styles.mainImageRatio, { backgroundColor: palette.chip }]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
@@ -344,7 +345,9 @@ const styles = StyleSheet.create({
   moreError: { textAlign: 'center' },
   empty: { flexGrow: 1 },
   entry: { padding: 16, gap: 10 },
-  mainImage: { aspectRatio: 16 / 9, borderRadius: 12, overflow: 'hidden' },
+  mainImage: { borderRadius: 12, overflow: 'hidden' },
+  mainImageRatio: { aspectRatio: 16 / 9 },
+  mainImageWide: { height: 340 },
   labels: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
 });

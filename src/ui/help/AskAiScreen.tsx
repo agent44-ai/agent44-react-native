@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import type { AskFailure, AskSource } from '../../models/help';
-import { Card, KeyboardAware, PrimaryButton, Row, Section, TopBar, Txt } from '../common';
+import { Card, KeyboardAware, PrimaryButton, Row, Section, TopBar, Txt, useKeyboardCrowded } from '../common';
 import { useAgent44Ui } from '../context';
 import { Glyph } from '../glyph';
 import { format } from '../strings';
@@ -18,6 +18,7 @@ interface Answer {
 /** Ask AI: an answer written from the help center's articles as it streams in, with its sources. */
 export function AskAiScreen({ question: initialQuestion }: { question?: string }) {
   const ui = useAgent44Ui();
+  const crowded = useKeyboardCrowded();
   const { palette, strings } = ui;
   const [input, setInput] = useState('');
   const [answer, setAnswer] = useState<Answer>();
@@ -70,7 +71,7 @@ export function AskAiScreen({ question: initialQuestion }: { question?: string }
   const busy = answer?.state === 'streaming';
   return (
     <View style={styles.fill}>
-      <TopBar title={strings.askAi} />
+      {crowded ? null : <TopBar title={strings.askAi} />}
       <KeyboardAware>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {!answer ? (
