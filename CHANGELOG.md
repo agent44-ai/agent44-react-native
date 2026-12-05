@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.7.1
+
+### Release
+
+- The repository, docs and release workflow moved to github.com/agent44-ai.
 
 ### Added
 

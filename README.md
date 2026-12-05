@@ -649,7 +649,7 @@ for await (const event of help.ask('How do I get a refund?')) {
 
 ## Not yet in this version
 
-Compared with agent44 for Flutter 0.7.0:
+Compared with agent44 for Flutter 0.7.1:
 
 - **Icons drawn with views.** They are Flutter's line icons, but drawn as rounded bars, rings and triangles rather than vector paths (the SDK has no SVG dependency): curves are short straight runs, and an icon in a colour with transparency darkens where its strokes overlap.
 
