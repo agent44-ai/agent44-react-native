@@ -627,7 +627,8 @@ function fromLocal(m: LocalMessage, name: string | undefined, avatar: string | u
     author: 'teammate',
     ...(name !== undefined ? { authorName: name } : {}),
     ...(avatar !== undefined ? { avatarUrl: avatar } : {}),
-    body: '',
+    // A quick-reply question's chips are drawn over the message box: its bubble shows the question.
+    body: isQuickReplies(m.content) ? m.content.text : '',
     attachments: [],
     sources: [],
     content: m.content,

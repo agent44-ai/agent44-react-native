@@ -1,4 +1,5 @@
-import { Image, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Image, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { openContentLink } from '../../core/links';
 import type { ChatEntry } from '../../messenger/chatController';
@@ -9,6 +10,7 @@ import { Avatar, TextButton, Txt } from '../common';
 import { useAgent44Ui } from '../context';
 import { HorizonAvatar } from '../horizon';
 import { Glyph } from '../glyph';
+import { Enter, motion, useReduceMotion } from '../motion';
 import { clockTime, format } from '../strings';
 import { RichContent } from './RichContent';
 
@@ -222,7 +224,9 @@ export function DaySeparator({ label }: { label: string }) {
 export function TypingBubble({ name, isAgent, avatarUrl }: { name: string; isAgent: boolean; avatarUrl?: string }) {
   const ui = useAgent44Ui();
   return (
-    <View style={[styles.wrap, styles.start, { marginTop: 14 }]} accessibilityLiveRegion="polite">
+    // The row pops in (fade, scale from 0.96: docs/sdk/motion.md, M6 and M7).
+    <Enter kind="pop" style={[styles.wrap, styles.start, { marginTop: 14 }]}>
+    <View accessibilityLiveRegion="polite" style={styles.typing}>
       <View style={styles.speaker}>
         {isAgent ? <HorizonAvatar brand={ui.palette.brandFill} size={22} /> : <Avatar name={name} url={avatarUrl} size={22} />}
         <Txt variant="small" tone="muted">
@@ -243,12 +247,11 @@ export function TypingBubble({ name, isAgent, avatarUrl }: { name: string; isAge
         </View>
       ) : (
         <View style={[styles.bubble, styles.dots, { backgroundColor: ui.palette.card, borderColor: ui.palette.border, borderRadius: ui.chat.bubbleRadius }]}>
-          {[0, 1, 2].map((i) => (
-            <View key={i} style={[styles.dot, { backgroundColor: ui.palette.muted }]} />
-          ))}
+          <TypingDots color={ui.palette.muted} />
         </View>
       )}
     </View>
+    </Enter>
   );
 }
 
@@ -273,6 +276,53 @@ const styles = StyleSheet.create({
   failed: { alignItems: 'flex-end' },
   failedActions: { flexDirection: 'row' },
   dots: { flexDirection: 'row', gap: 5, borderWidth: StyleSheet.hairlineWidth, paddingVertical: 14 },
-  dot: { width: 7, height: 7, borderRadius: 4, opacity: 0.7 },
+  dot: { width: 7, height: 7, borderRadius: 4 },
+  typing: { gap: 4, alignItems: 'flex-start' },
   eyes: { borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, paddingVertical: 7 },
 });
+
+/**
+ * Three dots that brighten and lift 2 pt in turn, 200 ms apart, on a 1.2 s loop (the web's
+ * `a44-dot`); still at 70% under Reduce Motion.
+ */
+function TypingDots({ color }: { color: string }) {
+  const reduce = useReduceMotion();
+  const clock = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduce) {
+      clock.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(Animated.timing(clock, { toValue: 1, duration: motion.typingLoop, easing: (t) => t, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [reduce, clock]);
+  return (
+    <>
+      {[0, 1, 2].map((i) => {
+        // Dot i peaks at 40% of its own turn, which starts a sixth of the loop after the one before it.
+        const s = i / 6;
+        const lift = reduce
+          ? undefined
+          : clock.interpolate(
+              s === 0
+                ? { inputRange: [0, 0.4, 1], outputRange: [0, 1, 0] }
+                : { inputRange: [0, s, s + 0.4, 1], outputRange: [s / 0.6, 0, 1, s / 0.6] },
+            );
+        return (
+          <Animated.View
+            key={i}
+            style={[
+              styles.dot,
+              { backgroundColor: color },
+              lift
+                ? { opacity: lift.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }), transform: [{ translateY: lift.interpolate({ inputRange: [0, 1], outputRange: [0, -2] }) }] }
+                : { opacity: 0.7 },
+            ]}
+          />
+        );
+      })}
+    </>
+  );
+}
+

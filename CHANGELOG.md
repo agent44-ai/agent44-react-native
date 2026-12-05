@@ -1,3 +1,15 @@
+## 0.8.0
+
+### Added
+
+- Motion, on the same timings as every agent44 messenger (agent44's `docs/sdk/motion.md`), all on the native driver: new messages rise in (yours from below, the team's and Ana's with a slight fade and scale, a burst 40 ms apart), the typing dots now pulse and lift in turn (they were still), Ana's eyes scan on a smoother curve, quick replies rise in one after another, the Send button and launcher press and spring back, the launcher's eyes blink three times after it appears and its badge pops in, screens pushed inside the SDK now come in from the end edge instead of sliding up, each tab's page rises in, and first loads show placeholder rows after 300 ms instead of a spinner. With Reduce Motion nothing moves or scales. `agent44Motion.animate = false` stills it all for tests.
+
+### Fixed
+
+- A quick-reply question shown with `Agent44.showMessage` lost its text in the chat: only its chips showed.
+- Tapping a quick reply greyed out every chip; now the tapped one stays and the others fade out.
+- The workspace logo showed a solid square of the brand colour while it loaded; it's now a placeholder that fades into the logo.
+
 # Changelog
 
 ## 0.7.1

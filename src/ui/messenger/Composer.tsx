@@ -6,6 +6,7 @@ import { Agent44Error } from '../../core/errors';
 import type { OutgoingAttachment } from '../../messenger/outbox';
 import { Txt } from '../common';
 import { useAgent44Ui } from '../context';
+import { PressScale } from '../motion';
 import { Glyph } from '../glyph';
 
 interface Pending {
@@ -148,19 +149,20 @@ export function Composer({ onSend, initialText, disabled }: { onSend: (body: str
           </>
         ) : null}
         <View style={styles.spacer} />
-        <Pressable
+        {/* Presses to 0.94 and springs back (M11). */}
+        <PressScale
           onPress={send}
           disabled={!canSend}
           accessibilityRole="button"
           accessibilityLabel={strings.send}
           accessibilityState={{ disabled: !canSend }}
-          style={({ pressed }) => [styles.send, { backgroundColor: canSend ? palette.strong : palette.chip, opacity: pressed ? 0.85 : 1 }]}
+          style={[styles.send, { backgroundColor: canSend ? palette.strong : palette.chip }]}
         >
           <Txt variant="label" style={{ color: canSend ? palette.onStrong : palette.muted }}>
             {strings.send}
           </Txt>
           <Glyph name="send" size={16} color={canSend ? palette.onStrong : palette.muted} />
-        </Pressable>
+        </PressScale>
       </View>
     </View>
   );
