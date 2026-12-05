@@ -26,6 +26,7 @@ import { isRelease } from '../core/log';
 import type { MessengerSettings } from '../models/messenger';
 import { useAgent44Ui } from './context';
 import { Glyph, type GlyphName } from './glyph';
+import { Skeleton } from './motion';
 import { greetingWaves, plainGreeting } from './strings';
 
 type Variant = 'title' | 'heading' | 'subheading' | 'body' | 'bodyStrong' | 'small' | 'tiny' | 'label';
@@ -168,11 +169,24 @@ export function KeyboardAware({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * A first load (docs/sdk/motion.md, M12): rows shaped like a list, shown only after 300 ms and
+ * pulsing, never a spinner.
+ */
 export function LoadingView() {
   const { palette } = useAgent44Ui();
   return (
-    <View style={styles.center}>
-      <ActivityIndicator color={palette.muted} />
+    <View style={styles.skeleton} accessible accessibilityRole="progressbar">
+      <Skeleton color={palette.chip} width={160} height={24} radius={8} />
+      {[0, 1, 2].map((i) => (
+        <View key={i} style={styles.skeletonRow}>
+          <Skeleton color={palette.chip} width={36} height={36} radius={12} />
+          <View style={styles.skeletonText}>
+            <Skeleton color={palette.chip} width="60%" />
+            <Skeleton color={palette.chip} width="85%" />
+          </View>
+        </View>
+      ))}
     </View>
   );
 }
@@ -530,6 +544,9 @@ export const styles = StyleSheet.create({
   readable: { flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center' },
   primaryTextStart: { flex: 1, textAlign: 'auto' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 12 },
+  skeleton: { flex: 1, paddingHorizontal: 16, paddingTop: 24, gap: 20 },
+  skeletonRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  skeletonText: { flex: 1, gap: 8 },
   centerText: { textAlign: 'center' },
   keyClose: { flexDirection: 'row', justifyContent: 'flex-end', padding: 16 },
   keyBody: { padding: 28, gap: 8, maxWidth: 520 },

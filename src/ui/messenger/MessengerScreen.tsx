@@ -17,6 +17,7 @@ import { ChangelogView, changelogSummary, firstImageSrc } from '../engagement/Ch
 import { HelpCenterView } from '../help/HelpCenter';
 import { format, shortTime } from '../strings';
 import { TabLoadingContext } from '../tab-title';
+import { Enter } from '../motion';
 import { ConversationListView } from './ConversationList';
 
 export type MessengerTab = 'home' | 'messages' | 'help' | 'updates';
@@ -121,9 +122,16 @@ export function MessengerScreen({ initialTab = 'home', active = true }: { initia
     <View style={wide ? styles.fill : common.readable}>
       {tabs.map((t) =>
         opened.has(t) || t === current ? (
-          <View
+          // Each time its tab is picked, the page fades in and rises 4 pt (docs/sdk/motion.md, M3).
+          <Enter
             key={t}
+            kind="tab"
+            animate={false}
+            replay={t === current}
             style={[wide && t !== 'home' ? common.readable : styles.fill, t !== current && styles.hidden]}
+          >
+          <View
+            style={styles.fill}
             accessibilityElementsHidden={t !== current}
             importantForAccessibility={t === current ? 'auto' : 'no-hide-descendants'}
           >
@@ -155,6 +163,7 @@ export function MessengerScreen({ initialTab = 'home', active = true }: { initia
               </TabPage>
             )}
           </View>
+          </Enter>
         ) : null,
       )}
     </View>

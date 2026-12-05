@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Dimensions, Easing, Modal, StatusBar, StyleSheet, View } from 'react-native';
+import { Animated, Dimensions, Easing, I18nManager, Modal, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Agent44, type Agent44Host } from '../agent44';
@@ -9,6 +9,7 @@ import { Agent44UiContext, makeUi, useAgent44Configured, useAgent44KeyProblem, u
 import { Banner, InAppMessageView } from './engagement/InAppMessages';
 import { BrandBackdrop } from './backdrop';
 import { KeySetupView, styles as common } from './common';
+import { motion, useReduceMotion } from './motion';
 import { RouteScreen } from './Router';
 import { routeRequest, type Agent44Route } from './routes';
 
@@ -171,6 +172,7 @@ function Host() {
               <StackScreen
                 key={item.key}
                 item={item}
+                pushed={index > 0}
                 palette={palette}
                 onClosed={() => remove(item.key)}
                 active={index === topIndex && !item.closing && overlay === undefined}
@@ -189,14 +191,22 @@ function ModalBody({ children }: { children: ReactNode }) {
   return <View style={styles.fill}>{children}</View>;
 }
 
+/**
+ * One screen of the SDK's stack. The first comes up from the bottom edge over 340 ms and goes
+ * back down over 240 ms (docs/sdk/motion.md, M1); screens pushed on it come in from the end edge
+ * a third of the width while fading in, 280 ms, and leave the same way, 240 ms (M2). Under Reduce
+ * Motion they fade.
+ */
 function StackScreen({
   item,
+  pushed,
   ui,
   active,
   palette,
   onClosed,
 }: {
   item: StackItem;
+  pushed: boolean;
   ui: ReturnType<typeof makeUi>;
   active: boolean;
   palette: Palette;
@@ -204,40 +214,47 @@ function StackScreen({
 }) {
   const insets = useSafeAreaInsets();
   const keyProblem = useAgent44KeyProblem();
-  const height = Dimensions.get('window').height;
-  const offset = useRef(new Animated.Value(height)).current;
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const { width, height } = Dimensions.get('window');
+  const reduceMotion = useReduceMotion();
+  // 0 off screen, 1 in place.
+  const t = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    let cancelled = false;
-    AccessibilityInfo.isReduceMotionEnabled().then(
-      (reduce) => {
-        if (cancelled) return;
-        setReduceMotion(reduce);
-        if (reduce) offset.setValue(0);
-        else Animated.timing(offset, { toValue: 0, duration: 340, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-      },
-      () => offset.setValue(0),
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [offset]);
+    const run = Animated.timing(t, {
+      toValue: 1,
+      duration: reduceMotion ? motion.micro : pushed ? motion.medium : motion.long,
+      easing: reduceMotion ? Easing.linear : motion.enter,
+      useNativeDriver: true,
+    });
+    run.start();
+    return () => run.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!item.closing) return;
-    if (reduceMotion) {
-      onClosed();
-      return;
-    }
-    Animated.timing(offset, { toValue: height, duration: 240, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => onClosed());
+    Animated.timing(t, {
+      toValue: 0,
+      duration: reduceMotion ? motion.micro : motion.exit,
+      easing: reduceMotion ? Easing.linear : motion.leave,
+      useNativeDriver: true,
+    }).start(() => onClosed());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.closing]);
+
+  const motionStyle = reduceMotion
+    ? { opacity: t }
+    : pushed
+      ? {
+          opacity: t,
+          transform: [{ translateX: t.interpolate({ inputRange: [0, 1], outputRange: [(I18nManager.isRTL ? -width : width) / 3, 0] }) }],
+        }
+      : { transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }] };
 
   return (
     <Agent44UiContext.Provider value={ui}>
       <Animated.View
-        style={[StyleSheet.absoluteFill, { paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right, transform: [{ translateY: offset }] }]}
+        style={[StyleSheet.absoluteFill, { paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }, motionStyle]}
         accessibilityViewIsModal={active}
         importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
       >

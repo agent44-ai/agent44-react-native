@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, ActivityIndicator, AppState, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ChatController, type ChatEntry } from '../../messenger/chatController';
@@ -6,6 +6,7 @@ import { isFromAiAgent } from '../../models/conversation';
 import { introMentionsReplyTime } from '../../models/messenger';
 import { ErrorView, Greeting, KeyboardAware, LoadingView, RoundButton, SystemNote, TeamAvatars, TextButton, TopBar, Txt } from '../common';
 import { useAgent44Ui } from '../context';
+import { Enter, motion } from '../motion';
 import { Glyph } from '../glyph';
 import { dayLabel, format, isSameDay } from '../strings';
 import { DaySeparator, MessageBubble, TypingBubble } from './Bubbles';
@@ -95,6 +96,7 @@ function Chat({ chat, initialMessage }: { chat: ChatController; initialMessage?:
   const help = settings?.helpCenter;
   const busy = chat.busyEntry;
   const quickReplies = chat.quickReplies(entries);
+  const entrances = useEntrances(entries, chat.loading && chat.messages.length === 0);
 
   const footer = (
     <View>
@@ -120,13 +122,20 @@ function Chat({ chat, initialMessage }: { chat: ChatController; initialMessage?:
       <FlatList
         inverted
         data={reversed}
-        keyExtractor={(e) => e.id}
+        keyExtractor={entryKey}
         renderItem={({ item, index }) => {
           const older = reversed[index + 1];
           const newer = reversed[index - 1];
           // Over the day's first message (each cell is drawn upright inside the inverted list).
           const newDay = !older || !isSameDay(older.createdAt, item.createdAt);
+          const entering = entrances.get(entryKey(item));
           const bubble = (
+            // Only messages that arrive while the chat is open come in (docs/sdk/motion.md, M4 and M5).
+            <Enter
+              animate={entering !== undefined}
+              delay={entering ?? 0}
+              kind={item.author === 'user' ? 'sent' : 'message'}
+            >
             <MessageBubble
               entry={item}
               grouped={!!older && sameSpeaker(older, item)}
@@ -139,6 +148,7 @@ function Chat({ chat, initialMessage }: { chat: ChatController; initialMessage?:
               onRetry={(e) => chat.retry(e)}
               onDiscard={(e) => chat.discard(e)}
             />
+            </Enter>
           );
           return newDay ? (
             <View>
@@ -313,3 +323,31 @@ const styles = StyleSheet.create({
   star: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   comment: { alignSelf: 'stretch', borderWidth: 1, borderRadius: 12, padding: 10, minHeight: 44, fontSize: 15 },
 });
+
+/** An entry's key: the user's own keeps its client id from "sending" to stored, so its bubble stays put. */
+function entryKey(e: ChatEntry): string {
+  return e.author === 'user' && e.clientId ? e.clientId : e.id;
+}
+
+/**
+ * Which entries animate in, and after how long: only those that appear after the chat first
+ * drew its messages (never the first load or older pages). The team's and Ana's are 40 ms apart
+ * in a burst, at most three steps. Fixed the first time an entry is seen.
+ */
+function useEntrances(entries: ChatEntry[], loading: boolean): Map<string, number> {
+  const known = useRef<Set<string> | null>(null);
+  const entering = useRef(new Map<string, number>()).current;
+  if (loading) return entering;
+  if (known.current === null) {
+    known.current = new Set(entries.map(entryKey));
+    return entering;
+  }
+  let burst = 0;
+  for (const e of entries) {
+    const key = entryKey(e);
+    if (known.current.has(key)) continue;
+    known.current.add(key);
+    entering.set(key, e.author === 'user' ? 0 : Math.min(burst++, motion.maxStaggerSteps) * motion.messageStagger);
+  }
+  return entering;
+}

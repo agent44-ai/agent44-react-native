@@ -1,8 +1,9 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { PickerChoice, PickerContent } from '../../models/content';
 import { Txt } from '../common';
 import { useAgent44Ui } from '../context';
+import { Enter, motion, PressScale } from '../motion';
 
 export interface QuickRepliesProps {
   picker: PickerContent;
@@ -19,20 +20,23 @@ export function QuickReplies({ picker, onChoose }: QuickRepliesProps) {
   const { palette } = useAgent44Ui();
   return (
     <View style={styles.row} accessibilityLabel={picker.text}>
-      {picker.choices.map((choice) => (
-        <Pressable
-          key={choice.value}
+      {/* The chips rise in one after another, 30 ms apart, and press in under the finger (M9). */}
+      {picker.choices.map((choice, i) => (
+        <Enter key={choice.value} kind="chip" delay={i * motion.chipStagger}>
+        <PressScale
+          scale={0.97}
           onPress={onChoose ? () => onChoose(choice) : undefined}
           disabled={!onChoose}
           accessibilityRole="button"
           accessibilityLabel={choice.label}
           accessibilityState={{ disabled: !onChoose }}
-          style={({ pressed }) => [styles.chip, { backgroundColor: palette.card, borderColor: palette.brandFill, opacity: pressed ? 0.7 : 1 }]}
+          style={[styles.chip, { backgroundColor: palette.card, borderColor: palette.brandFill }]}
         >
           <Txt variant="bodyStrong" style={{ color: onChoose ? palette.brandText : palette.muted }}>
             {choice.icon ? `${choice.icon} ${choice.label}` : choice.label}
           </Txt>
-        </Pressable>
+        </PressScale>
+        </Enter>
       ))}
     </View>
   );

@@ -615,6 +615,7 @@ Agent44.configure({
 - **A force update is skipped.** It needs a store page: give it a link in agent44, or pass `appInfo.bundleId`.
 - **`identify` fails with 401.** Your workspace enforces identity verification: pass a `signature`, or generate the secret first. See [Verify your users](#verify-your-users).
 - **No paperclip in the chat.** Pass `pickAttachment`.
+- **Tests that render the screens never go idle, or time out.** The screens move a little (messages rising in, the typing dots, Ana's eyes, loading placeholders), on the native driver. Set `agent44Motion.animate = false` (exported by the package) in your test setup to still them. With Reduce Motion on, nothing moves or scales and entrances are a short fade. The launcher's eyes blink three times after it appears, then stay still.
 - **Pushes don't arrive on iOS.** The token must be the APNs device token (`getDevicePushTokenAsync()` or `getAPNSToken()`), not an Expo push token or an FCM token, and `sandbox` must match the build.
 
 ---

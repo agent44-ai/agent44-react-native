@@ -47,6 +47,7 @@ export { Agent44Launcher } from './ui/messenger/Launcher';
 export type { Agent44LauncherProps } from './ui/messenger/Launcher';
 export { useAgent44Configured, useAgent44Settings, useAgent44UnreadCount } from './ui/context';
 export type { Agent44Route } from './ui/routes';
+export { motionSwitch as agent44Motion } from './ui/motion';
 export { defaultStrings } from './ui/strings';
 export type { Agent44Strings } from './ui/strings';
 export { sdkVersion } from './version';

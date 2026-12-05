@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { lerp, parseHex, toHex } from '../theme/color';
+import { motion, useReduceMotion } from './motion';
 
 /**
  * agent44's AI agent as drawn everywhere (the Horizon character, agent44-nextjs
@@ -11,8 +12,8 @@ import { lerp, parseHex, toHex } from '../theme/color';
  * Proportions match the web and the other SDKs: an eye is 0.10 of the diameter wide (0.12
  * below 32), 1.85 times as tall, centres 2.9 eye widths apart, at 0.47 of the height (0.5
  * below 32). Without a gradient library the planet is two bands: the lit upper band over the
- * navy body. `scan` slides the eyes side to side every 1.8 s (the AI is answering); still
- * with Reduce Motion, and still otherwise, like the Flutter SDK.
+ * navy body. `scan` slides the eyes side to side every 1.8 s on the move curve (the AI is
+ * answering); still with Reduce Motion, and still otherwise, like the Flutter SDK.
  */
 export function horizonPlanet(brandHex: string) {
   const brand = parseHex(brandHex) ?? { r: 47, g: 107, b: 255 };
@@ -67,43 +68,59 @@ export function HorizonAvatar({
   );
 }
 
-/** The launcher's eyes on the brand colour: [color], each a fifth of [size] wide. */
-export function HorizonEyes({ color, size }: { color: string; size: number }) {
+/**
+ * The launcher's eyes on the brand colour: [color], each a fifth of [size] wide. With `blink`
+ * they shut to 10% at the end of each 5.5 s cycle, three times after they appear, then stay
+ * open, so a launcher that's always on screen never keeps the app busy. Still with Reduce Motion.
+ */
+export function HorizonEyes({ color, size, blink = true }: { color: string; size: number; blink?: boolean }) {
   const w = size * 0.19;
+  const open = useBlink(blink);
+  const eye = { width: w, height: w * 1.85, borderRadius: w / 2, backgroundColor: color, transform: [{ scaleY: open }] };
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.row, { gap: w * 1.9 }]}>
-      <View style={{ width: w, height: w * 1.85, borderRadius: w / 2, backgroundColor: color }} />
-      <View style={{ width: w, height: w * 1.85, borderRadius: w / 2, backgroundColor: color }} />
+      <Animated.View style={eye} />
+      <Animated.View style={eye} />
     </View>
   );
 }
 
+function useBlink(on: boolean) {
+  const value = useRef(new Animated.Value(1)).current;
+  const still = useReduceMotion();
+  useEffect(() => {
+    if (!on || still) {
+      value.setValue(1);
+      return;
+    }
+    const shut = motion.blinkLoop * 0.025;
+    const once = Animated.sequence([
+      Animated.delay(motion.blinkLoop * 0.95 - shut),
+      Animated.timing(value, { toValue: 0.1, duration: shut, useNativeDriver: true }),
+      Animated.timing(value, { toValue: 1, duration: shut, useNativeDriver: true }),
+      Animated.delay(motion.blinkLoop * 0.05 - shut),
+    ]);
+    const run = Animated.loop(once, { iterations: 3 });
+    run.start();
+    return () => run.stop();
+  }, [on, still, value]);
+  return value;
+}
+
 function useScan(on: boolean, reach: number) {
   const value = useRef(new Animated.Value(0)).current;
-  const [still, setStill] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    AccessibilityInfo.isReduceMotionEnabled?.().then(
-      (reduce) => !cancelled && setStill(reduce),
-      () => {},
-    );
-    const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', setStill);
-    return () => {
-      cancelled = true;
-      sub?.remove();
-    };
-  }, []);
+  const still = useReduceMotion();
   useEffect(() => {
     if (!on || still) {
       value.setValue(0);
       return;
     }
-    const ease = Easing.inOut(Easing.sin);
+    const quarter = motion.scanLoop / 4;
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(value, { toValue: 1, duration: 450, easing: ease, useNativeDriver: true }),
-        Animated.timing(value, { toValue: -1, duration: 900, easing: ease, useNativeDriver: true }),
-        Animated.timing(value, { toValue: 0, duration: 450, easing: ease, useNativeDriver: true }),
+        Animated.timing(value, { toValue: 1, duration: quarter, easing: motion.move, useNativeDriver: true }),
+        Animated.timing(value, { toValue: -1, duration: quarter * 2, easing: motion.move, useNativeDriver: true }),
+        Animated.timing(value, { toValue: 0, duration: quarter, easing: motion.move, useNativeDriver: true }),
       ]),
     );
     loop.start();

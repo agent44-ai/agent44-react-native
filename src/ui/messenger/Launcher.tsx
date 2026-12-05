@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, Text, View, useColorScheme, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, useColorScheme, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Agent44 } from '../../agent44';
 import { makePalette, resolveBrand } from '../../theme/theme';
 import { useAgent44Configured, useAgent44Settings, useAgent44UnreadCount, useObservable } from '../context';
 import { HorizonEyes } from '../horizon';
+import { Enter, PressScale } from '../motion';
 
 export interface Agent44LauncherProps {
   /** Overrides the side set in agent44 (Settings › Messenger). */
@@ -32,32 +33,29 @@ export function Agent44Launcher({ position, bottom = 24, opens = 'chat', style }
   const side = position ?? settings?.position ?? 'right';
   const label = unread > 0 ? `${Agent44.strings.chatWithUs}, ${Agent44.strings.unreadConversations.replace('{n}', `${unread}`)}` : Agent44.strings.chatWithUs;
   return (
-    <Pressable
+    // Presses to 0.94 and springs back; the badge pops in on the settle spring (M13, M14).
+    <PressScale
       onPress={() => void (opens === 'messenger' ? Agent44.showMessenger() : Agent44.openChat())}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [
-        styles.launcher,
-        { backgroundColor: palette.brandFill, bottom, opacity: pressed ? 0.85 : 1 },
-        side === 'left' ? { left: 20 } : { right: 20 },
-        style,
-      ]}
+      wrapperStyle={[styles.position, { bottom }, side === 'left' ? { left: 20 } : { right: 20 }, style]}
+      style={[styles.launcher, { backgroundColor: palette.brandFill }]}
     >
       <HorizonEyes color={palette.onBrand} size={28} />
       {unread > 0 ? (
-        <View style={styles.badge}>
+        <Enter kind="pop" style={styles.badge}>
           <Text allowFontScaling={false} style={styles.badgeText}>
             {unread > 9 ? '9+' : `${unread}`}
           </Text>
-        </View>
+        </Enter>
       ) : null}
-    </Pressable>
+    </PressScale>
   );
 }
 
 const styles = StyleSheet.create({
+  position: { position: 'absolute' },
   launcher: {
-    position: 'absolute',
     width: 58,
     height: 58,
     borderRadius: 29,
