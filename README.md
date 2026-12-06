@@ -47,7 +47,9 @@ The three peer dependencies are required:
 | `react-native-webview` (13 or later) | Help articles, which open as your help center's web page |
 | `react-native-safe-area-context` (4 or later) | Keeping the SDK's screens clear of the notch and the home indicator |
 
-It needs React Native 0.74 or newer (Hermes, the New Architecture or the old one).
+It needs React Native 0.74 or newer (Hermes, the New Architecture or the old one). Each release is tested in fresh apps on Expo SDK 54 (React Native 0.81) on iOS and Android, and on Expo SDK 58 (React Native 0.88) on Android.
+
+> **Expo SDK 58 on iOS:** a new Expo 58 app doesn't build with Xcode 26.3. The error is in Expo's own `expo-modules-jsi` ("sending 'slot' risks causing data races"), before the SDK is compiled, so it isn't something this package can fix. Until Expo ships a fix, use Expo SDK 54 (what the example app uses), or the Xcode version Expo 58 lists.
 
 ### 3. Start the SDK
 

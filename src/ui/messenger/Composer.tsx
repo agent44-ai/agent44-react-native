@@ -169,13 +169,14 @@ export function Composer({ onSend, initialText, disabled }: { onSend: (body: str
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginHorizontal: 12, marginBottom: 8, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 8 },
+  // Shrinks (the text scrolls) when the keyboard leaves less room than a long message needs, so Send stays in view.
+  wrap: { flexShrink: 1, marginHorizontal: 12, marginBottom: 8, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 8 },
   pending: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 6 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 8, paddingVertical: 4, maxWidth: 200 },
   chipName: { flexShrink: 1 },
   thumb: { width: 22, height: 22, borderRadius: 4 },
   error: { marginBottom: 4 },
-  input: { fontSize: 15, lineHeight: 21, minHeight: 24, maxHeight: 140, paddingVertical: 4, paddingHorizontal: 0, textAlignVertical: 'top' },
+  input: { flexShrink: 1, fontSize: 15, lineHeight: 21, minHeight: 24, maxHeight: 140, paddingVertical: 4, paddingHorizontal: 0, textAlignVertical: 'top' },
   actions: { flexDirection: 'row', alignItems: 'center', marginTop: 4, marginStart: -8 },
   spacer: { flex: 1 },
   attach: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Dimensions, Easing, I18nManager, Modal, StatusBar, StyleSheet, View } from 'react-native';
+import { Animated, Dimensions, Easing, I18nManager, Keyboard, Modal, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Agent44, type Agent44Host } from '../agent44';
@@ -86,6 +86,8 @@ function Host() {
     const host: Agent44Host = {
       push: (route) =>
         new Promise<void>((resolve) => {
+          // The screen underneath stays mounted: its text field would keep the keyboard up over the new one.
+          Keyboard.dismiss();
           setStack((list) => [...list, { key: `s${++seq}`, route, request: routeRequest(route), resolve }]);
         }),
       topRequest: () => [...stackRef.current].reverse().find((i) => !i.closing)?.request,

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Dimensions, Image, PixelRatio, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Dimensions, I18nManager, Image, PixelRatio, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Agent44 } from '../../agent44';
@@ -128,7 +128,7 @@ export function MessengerScreen({ initialTab = 'home', active = true }: { initia
             kind="tab"
             animate={false}
             replay={t === current}
-            style={[wide && t !== 'home' ? common.readable : styles.fill, t !== current && styles.hidden]}
+            style={[wide && t !== 'home' ? styles.widePage : styles.fill, t !== current && styles.hidden]}
           >
           <View
             style={styles.fill}
@@ -172,11 +172,16 @@ export function MessengerScreen({ initialTab = 'home', active = true }: { initia
 
   if (wide) {
     // Tablets: a navigation rail at the side and the pages beside it, as Flutter's messenger from 600pt.
+    // The rail's colour runs on to the screen's edges: the host pads the screen by the insets.
+    const side = I18nManager.isRTL ? insets.right : insets.left;
     return (
       <View style={[styles.fill, styles.row]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         <ScrollView
-          style={[styles.rail, { backgroundColor: palette.card, borderEndColor: palette.border }]}
-          contentContainerStyle={styles.railContent}
+          style={[
+            styles.rail,
+            { backgroundColor: palette.card, borderEndColor: palette.border, width: 88 + side, marginStart: -side, marginTop: -insets.top, marginBottom: -insets.bottom },
+          ]}
+          contentContainerStyle={[styles.railContent, { paddingStart: 8 + side, paddingTop: 20 + insets.top, paddingBottom: 16 + insets.bottom }]}
           accessibilityRole="tablist"
         >
           <LogoTile settings={home.settings} size={34} />
@@ -398,7 +403,9 @@ function HomeTab({
       <>
         <View style={styles.brandRow}>
           <LogoTile settings={s} size={44} />
-          <View style={styles.fill} />
+          <Txt variant="subheading" numberOfLines={1} style={styles.fill}>
+            {s.name.trim()}
+          </Txt>
           <NavButton />
         </View>
         {greeting}
@@ -492,17 +499,19 @@ const styles = StyleSheet.create({
   closeRow: { flexDirection: 'row', justifyContent: 'flex-end', padding: 16 },
   homeContent: { padding: 20, paddingTop: 16, gap: 20, flexGrow: 1 },
   homeWide: { paddingHorizontal: 32, paddingTop: 28, width: '100%', maxWidth: 960, alignSelf: 'center' },
+  // The other tabs beside the rail: the home's column and gutters (32, less the pages' own 20), so the close button stays put between tabs.
+  widePage: { flex: 1, width: '100%', maxWidth: 960, alignSelf: 'center', paddingHorizontal: 12, paddingTop: 12 },
   columns: { flexDirection: 'row', gap: 20, alignItems: 'flex-start' },
   column: { flex: 1, gap: 20 },
-  brandRow: { flexDirection: 'row', alignItems: 'center' },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   greeting: { marginTop: 12, gap: 2 },
   availability: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -8 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   seeAll: { alignSelf: 'flex-end', paddingVertical: 4, paddingHorizontal: 4 },
   powered: { flex: 1, justifyContent: 'flex-end', paddingTop: 12 },
   row: { flexDirection: 'row' },
-  rail: { width: 88, flexGrow: 0, borderEndWidth: StyleSheet.hairlineWidth },
-  railContent: { alignItems: 'center', paddingHorizontal: 8, paddingTop: 20, paddingBottom: 16 },
+  rail: { flexGrow: 0, flexShrink: 0, borderEndWidth: StyleSheet.hairlineWidth },
+  railContent: { alignItems: 'center', paddingEnd: 8 },
   railTabs: { marginTop: 24, gap: 6 },
   // At least 58 high; large text makes it taller.
   railTab: { width: 72, minHeight: 58, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 6, paddingHorizontal: 4 },

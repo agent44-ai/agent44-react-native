@@ -1,3 +1,19 @@
+## Unreleased
+
+### Fixed
+
+- The keyboard on Android: the chat's and Ask AI's message box, with Send and the attach buttons, sits on the keyboard instead of under it, in portrait and sideways. On a phone held sideways the top bar steps aside while the keyboard is up, so the message box and Send fit. The keyboard closes when another SDK screen opens, help search results scroll clear of it, and a long message leaves Send in view in landscape on iPhone.
+- "Try again" after a failed help search searches again.
+- In a short chat the team card stays at the top.
+- Your own messages are in the normal text colour (they were in the brand colour, unreadable on the dark bubble in dark mode).
+- The phone home shows the workspace's name beside its logo, as Flutter and the web do.
+- Tablets: the navigation rail reaches the screen's edges, and every messenger tab has the home's column, so the close button stays in one place.
+- The launcher sits above the navigation bar or taskbar when the app draws edge to edge (Android 15, tablets).
+
+### Docs
+
+- The README lists the Expo and React Native versions each release is tested on, and that a new Expo 58 app doesn't build for iOS with Xcode 26.3 (an `expo-modules-jsi` error, before the SDK is compiled).
+
 ## 0.8.0
 
 ### Added

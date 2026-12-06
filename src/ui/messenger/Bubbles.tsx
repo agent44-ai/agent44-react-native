@@ -53,7 +53,7 @@ export function MessageBubble({
   const tail = followed ? radius : chat.tailRadius;
   const background = mine ? (chat.userBubbleColor ?? palette.brandTint) : (chat.teamBubbleColor ?? palette.card);
   const custom = mine && chat.userBubbleColor ? parseHex(chat.userBubbleColor) : undefined;
-  const foreground = custom ? (luminance(custom) > 0.5 ? '#14161A' : '#FFFFFF') : mine ? palette.onBrandTint : palette.text;
+  const foreground = custom ? (luminance(custom) > 0.5 ? '#14161A' : '#FFFFFF') : palette.text;
   const shape: ViewStyle = mine
     ? { borderTopStartRadius: radius, borderTopEndRadius: radius, borderBottomStartRadius: radius, borderBottomEndRadius: tail }
     : { borderTopStartRadius: radius, borderTopEndRadius: radius, borderBottomEndRadius: radius, borderBottomStartRadius: tail };
