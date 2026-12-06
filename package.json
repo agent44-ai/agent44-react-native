@@ -1,6 +1,6 @@
 {
   "name": "@agent44/react-native",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "agent44 for React Native: in-app support chat, your help center with AI answers, in-app messages, force updates, What's New and push notifications, for iOS and Android. Works in Expo and bare React Native.",
   "homepage": "https://agent44.ai/platforms/react-native",
   "repository": {
