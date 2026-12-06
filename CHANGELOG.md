@@ -1,3 +1,9 @@
+## 1.0.1
+
+### Maintenance
+
+- No changes to the SDK's code. A development dependency was updated, and from this release the React Native SDK's version number no longer has to match the Flutter, Android and iOS SDKs'.
+
 ## 1.0.0
 
 ### Release

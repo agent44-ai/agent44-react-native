@@ -12,7 +12,7 @@ Merge pull requests to `main`. When users will notice a change, add a line under
 
 ## Cutting a release
 
-1. Open a PR that bumps the version in `version` in `package.json` and `sdkVersion` in `src/version.ts` (all four SDKs share one version number), and moves `## Unreleased` in `CHANGELOG.md` to `## X.Y.Z`.
+1. Open a PR that bumps the version in `version` in `package.json` and `sdkVersion` in `src/version.ts` (each SDK has its own version number: it doesn't have to match the Flutter, Android or iOS SDK's), and moves `## Unreleased` in `CHANGELOG.md` to `## X.Y.Z`.
 2. Merge it.
 3. Tag the merge commit on `main` and push the tag:
 
