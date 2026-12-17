@@ -456,6 +456,23 @@ The SDK opens a link from a message, an attachment, a help article or an update 
 
 ---
 
+### Actions Ana asks the user to confirm
+
+When a workspace lets Ana, the AI agent, take an action for a signed-in user (an AI data lookup marked "Changes something", such as cancelling a subscription), she never runs it by herself. She sends a confirm card in the chat, and the action runs only when the user taps Confirm. Typing "yes" never counts. The SDK's chat draws these cards for you and says it can, so there's nothing to do. Ana only offers actions to users proven by identity verification.
+
+If you draw your own chat, declare the capability and answer the card yourself:
+
+```ts
+Agent44.client.conversations.capabilities.add('confirm_card');
+const card = await Agent44.client.conversations.confirm(conversationId, messageId, true);
+```
+
+A 409 means the card was already answered, expired, or a teammate took over; `ConversationsApi.confirmRefusal(error)` gives you the card as it now stands.
+
+### Start a chat from an in-app message
+
+An in-app message's button (a modal, a banner or What's New) can be set to **Start a chat** in Engagement. Tapping it opens the chat on a new conversation, where Ana answers first while she's on for chat. The SDK handles it; there's nothing to set up.
+
 ## Update prompts and What's New
 
 Force updates, recommended updates, What's New, announcements (modal, sheet or banner) and chat messages from a teammate are made in agent44's **Engagement** and shown by the SDK at launch: `<Agent44Provider>` fetches this launch's messages and shows the most important one (force update, recommended update, What's New, modal, chat, banner).
@@ -655,6 +672,7 @@ for await (const event of help.ask('How do I get a refund?')) {
 Compared with agent44 for Flutter 1.0.0:
 
 - **Icons drawn with views.** They are Flutter's line icons, but drawn as rounded bars, rings and triangles rather than vector paths (the SDK has no SVG dependency): curves are short straight runs, and an icon in a colour with transparency darkens where its strokes overlap.
+- **Running in a browser.** Expo web and react-native-web aren't supported or tested (the help center's article view needs `react-native-webview`, which has no web version). For a website, use the web messenger's script tag, or the Flutter SDK if your site is built with Flutter web.
 
 ---
 
