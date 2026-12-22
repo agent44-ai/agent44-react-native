@@ -319,7 +319,10 @@ export class Agent44Client {
     const payload: Record<string, unknown> = { anonymous_id: this.identity.anonymousId };
     if (userId !== undefined) payload.external_user_id = userId;
     if (userHash !== undefined) payload.user_hash = userHash;
-    if (userId !== undefined && userToken !== undefined) payload.user_token = userToken;
+    // Only for a sign-in not kept yet: the stored token goes in the X-A44-User-Token header,
+    // which a retry after an expired token rebuilds with the fresh one. In the body (encoded
+    // once, and read first by the server) it would stay the expired one.
+    if (options.user && userId !== undefined && userToken !== undefined) payload.user_token = userToken;
     Object.assign(payload, options.profile ?? {});
     payload.attributes = { ...(options.includeDevice === false ? {} : deviceAttributes(this._device)), ...(options.attributes ?? {}) };
     await this.http.postJson('/v1/identify', {
