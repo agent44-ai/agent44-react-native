@@ -71,6 +71,33 @@ describe('sign-in tokens', () => {
     expect(client.identity.userToken).toBe('fresh');
   });
 
+  it('the launch ping recovers from an expired stored token', async () => {
+    // The server reads identify's body before the header, so a stale token left in the body
+    // would refuse the retry too.
+    let asked = 0;
+    let signedIn = false;
+    const { client, fetch } = await make((r) => {
+      if (!r.url.endsWith('/v1/identify')) return { status: 204 };
+      if (!signedIn) {
+        signedIn = true;
+        return { status: 204 };
+      }
+      const token = (r.body as { user_token?: string }).user_token ?? r.headers['X-A44-User-Token'];
+      return token === 'fresh' ? { status: 204 } : expired;
+    });
+    await client.identify({ userId: 'u1', token: 'old' });
+    client.onTokenExpired = async () => {
+      asked++;
+      return 'fresh';
+    };
+    await client.ping();
+    expect(asked).toBe(1);
+    const pings = fetch.requests.filter((r) => r.url.endsWith('/v1/identify')).slice(1);
+    expect(pings).toHaveLength(2);
+    for (const p of pings) expect(p.body).not.toHaveProperty('user_token');
+    expect(pings[1]!.headers['X-A44-User-Token']).toBe('fresh');
+  });
+
   it('concurrent refusals share one refresh, and a second refusal is final', async () => {
     let asked = 0;
     const { client, fetch } = await make((r) => (r.url.endsWith('/v1/conversations') ? expired : { status: 204 }));
