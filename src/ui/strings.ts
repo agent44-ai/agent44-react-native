@@ -26,6 +26,16 @@ export interface Agent44Strings {
   rateCommentHint: string;
   rateSubmit: string;
   rateThanks: string;
+  /** The card asking a user with no email address for one, so the team's reply reaches them after they've left (`Conversation.askEmail`). */
+  emailCaptureTitle: string;
+  emailCaptureBody: string;
+  emailCaptureLabel: string;
+  emailCaptureHint: string;
+  emailCaptureSave: string;
+  emailCaptureDismiss: string;
+  emailCaptureInvalid: string;
+  emailCaptureSaved: string;
+  emailCaptureSavedConfirmed: string;
   sources: string;
   helpTitle: string;
   searchHelp: string;
@@ -166,6 +176,15 @@ export const defaultStrings: Agent44Strings = {
   rateCommentHint: "Anything to add? (optional)",
   rateSubmit: "Send rating",
   rateThanks: "Thanks for your rating",
+  emailCaptureTitle: "Get the reply by email",
+  emailCaptureBody: "We'll answer here, and email you too in case you've left.",
+  emailCaptureLabel: "Your email",
+  emailCaptureHint: "you@example.com",
+  emailCaptureSave: "Save",
+  emailCaptureDismiss: "No thanks",
+  emailCaptureInvalid: "That doesn't look like an email address.",
+  emailCaptureSaved: "We'll email replies to {email}. Check your inbox to confirm it's yours.",
+  emailCaptureSavedConfirmed: "We'll email replies to {email} too.",
   sources: "Sources",
   helpTitle: "Help",
   searchHelp: "Search for help",
@@ -380,6 +399,8 @@ export const format = {
   shortDate: (s: Agent44Strings, day: number, month: number, year?: number) =>
     fill(year === undefined ? s.dayMonth : s.dayMonthYear, { day, month: format.monthShort(s, month), year: year ?? '' }),
   ratingStar: (s: Agent44Strings, n: number, total = 5) => fill(s.ratingStar, { n, total }),
+  emailCaptureSaved: (s: Agent44Strings, email: string, confirmed: boolean) =>
+    fill(confirmed ? s.emailCaptureSavedConfirmed : s.emailCaptureSaved, { email }),
   surveyScore: (s: Agent44Strings, n: number, total: number) => fill(s.surveyScore, { n, total }),
   playVideo: (s: Agent44Strings, provider: string) => fill(s.playVideo, { provider }),
   citation: (s: Agent44Strings, n: number, title?: string) =>
