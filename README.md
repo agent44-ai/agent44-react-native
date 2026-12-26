@@ -364,6 +364,7 @@ Workflows you build in agent44 (**AI agent › Workflows**) are scripted convers
 
 - **A workflow that starts new chats** shows its greeting and question as soon as the user opens a new chat, with the question's choices as quick replies over the message box. Nothing is stored until the user taps one or types; then the conversation opens with the workflow's messages and goes on from their answer.
 - **Quick replies** show for the newest question only, until it's answered. Typing a choice's label counts as tapping it.
+- **An Email question** (a field with `format: 'email'`) opens the email keyboard with autofill. The address is saved on the user's profile, and agent44 emails it a link to confirm it.
 - **Who's speaking:** a workflow speaks either as your AI agent (its face and the AI label) or under your workspace's name (an initials tile, never the AI label), as set in the workflow (`Message.senderKind`).
 
 A workflow whose trigger is **Started by your app** runs when you call it with its **Id**, set in the workflow:
@@ -568,7 +569,7 @@ The SDK doesn't read an advertising id, location, contacts or the camera, sends 
 
 **Only when your app provides it:** your user id and its signature, the profile you pass to `identify`, attributes, segments and timeline events, and the push token.
 
-**What the user types or attaches:** chat messages, answers to pickers and fields, replies to in-app chat messages, attachments they choose (up to 10 MB each), ratings and their comments, help center searches and Ask AI questions.
+**What the user types or attaches:** chat messages, answers to pickers and fields, replies to in-app chat messages, attachments they choose (up to 10 MB each), ratings and their comments, help center searches and Ask AI questions, and an email address if they leave one on the chat's "Get the reply by email" card. That card shows at the end of a conversation waiting on your team when agent44 has no address for the user (`Conversation.askEmail`; turn it off in agent44's Settings › Inbox › Email for chat visitors), and agent44 emails the address a link to confirm it.
 
 **Stored on the device** (AsyncStorage, keys starting with `agent44.`, unless you pass your own `storage`): the anonymous id, the user id and signature until `logout()`, the last launch's app version, the push token and who it was registered for, the ids of in-app messages seen or tapped, and messages the user sent that haven't reached agent44 yet (text and the ids of uploaded files) until they're sent or deleted. Messages you add with `showMessage` stay in memory.
 
@@ -580,7 +581,7 @@ The SDK doesn't read an advertising id, location, contacts or the camera, sends 
 |---|---|---|
 | Identifiers | Device ID | The anonymous id and the push token |
 | Identifiers | User ID | Your user id, if you call `identify` |
-| Contact Info | Name, Email Address, Phone Number | What you pass to `identify`, or a field asks for |
+| Contact Info | Name, Email Address, Phone Number | What you pass to `identify`, an email left on the chat's email card, or a field asks for |
 | User Content | Customer Support | Chat messages and ratings |
 | User Content | Photos or Videos, Other User Content | Attachments |
 | Search History | Search History | Help center searches and Ask AI questions |

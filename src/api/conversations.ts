@@ -1,6 +1,6 @@
 import { Agent44ArgumentError, Agent44Error } from '../core/errors';
 import type { Agent44Http, UploadFile } from '../core/http';
-import { list, obj, type Json } from '../core/json';
+import { bool, list, obj, str, type Json } from '../core/json';
 import { uuid } from '../core/random';
 import type { ContentAnswer } from '../models/content';
 import {
@@ -11,6 +11,7 @@ import {
   type Conversation,
   type ConversationThread,
   type Message,
+  type SavedEmail,
   type UploadedAttachment,
 } from '../models/conversation';
 import { parseMessengerSettings, type MessengerSettings, type StarterAnswer } from '../models/messenger';
@@ -166,6 +167,18 @@ export class ConversationsApi {
     const body: Json = { rating };
     if (comment !== undefined && comment.trim() !== '') body.comment = comment.trim();
     return this.http.postJson(`/v1/conversations/${encodeURIComponent(conversationId)}/rating`, { body }).then(() => undefined);
+  }
+
+  /**
+   * Saves the user's email address on this conversation's contact, so the team's replies
+   * reach them by email (`Conversation.askEmail`). agent44 emails the address a link to
+   * confirm it. Resolves to the address kept: a contact with a confirmed one keeps it.
+   * Rejects with 422 for an address that isn't one and 409 before anyone has written.
+   */
+  async saveEmail(conversationId: string, email: string): Promise<SavedEmail> {
+    const sent = email.trim();
+    const json = await this.http.postJson(`/v1/conversations/${encodeURIComponent(conversationId)}/email`, { body: { email: sent } });
+    return { email: str(json?.email) ?? sent, confirmed: bool(json?.confirmed) };
   }
 
   /**

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, ActivityIndicator, AppState, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import { Agent44Error } from '../../core/errors';
 import { ChatController, type ChatEntry } from '../../messenger/chatController';
 import { isFromAiAgent } from '../../models/conversation';
 import { introMentionsReplyTime } from '../../models/messenger';
@@ -10,6 +11,7 @@ import { Enter, motion } from '../motion';
 import { Glyph } from '../glyph';
 import { dayLabel, format, isSameDay } from '../strings';
 import { DaySeparator, MessageBubble, TypingBubble } from './Bubbles';
+import { EMAIL_INPUT, looksLikeEmail } from './RichContent';
 import { Composer } from './Composer';
 import { QuickReplies } from './QuickReplies';
 import { TeamCard } from './TeamCard';
@@ -111,6 +113,9 @@ function Chat({ chat, initialMessage }: { chat: ChatController; initialMessage?:
       {chat.waitingForTeam ? <SystemNote glyph="clock" text={settings?.expectedReply || strings.firstReplyNote} /> : null}
       {chat.answerError ? <SystemNote glyph="alert" text={chat.answerError} /> : null}
       {chat.isClosed ? <SystemNote glyph="check" text={strings.closedConversation} /> : null}
+      {chat.conversation && !chat.isClosed && (chat.savedEmail || (chat.conversation.askEmail && !chat.emailCardDismissed)) ? (
+        <EmailCard key={`email-${chat.conversation.id}`} chat={chat} />
+      ) : null}
       {chat.conversation?.ratingRequested ? <RatingCard onRate={(rating, comment) => chat.rate(rating, comment)} /> : null}
     </View>
   );
@@ -254,6 +259,86 @@ function EmptyChat() {
   );
 }
 
+/**
+ * "Get the reply by email" (`Conversation.askEmail`): while the conversation waits on the team
+ * and the user left no address, a card asks for one. Saved, it says where replies go and that a
+ * confirmation email is on its way; closed, it stays away in this conversation while the app runs.
+ */
+function EmailCard({ chat }: { chat: ChatController }) {
+  const ui = useAgent44Ui();
+  const { palette, strings } = ui;
+  const [email, setEmail] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string>();
+  const saved = chat.savedEmail;
+  if (saved) return <SystemNote glyph="check" text={format.emailCaptureSaved(strings, saved.email, saved.confirmed)} />;
+  const submit = async () => {
+    const address = email.trim();
+    if (!looksLikeEmail(address)) {
+      setError(strings.emailCaptureInvalid);
+      return;
+    }
+    setSaving(true);
+    setError(undefined);
+    try {
+      await chat.saveEmail(address);
+    } catch (e) {
+      setError(e instanceof Agent44Error && e.statusCode === 422 ? strings.emailCaptureInvalid : ui.describe(e));
+      setSaving(false);
+    }
+  };
+  return (
+    <View style={[styles.emailCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
+      <View style={styles.emailHead}>
+        <Txt variant="subheading" accessibilityRole="header" style={styles.fill}>
+          {strings.emailCaptureTitle}
+        </Txt>
+        <Pressable
+          onPress={() => chat.dismissEmailCard()}
+          accessibilityRole="button"
+          accessibilityLabel={strings.emailCaptureDismiss}
+          hitSlop={8}
+          style={styles.emailClose}
+        >
+          <Glyph name="close" size={16} color={palette.muted} />
+        </Pressable>
+      </View>
+      <Txt variant="small" tone="muted">
+        {strings.emailCaptureBody}
+      </Txt>
+      <View style={styles.emailRow}>
+        <TextInput
+          value={email}
+          onChangeText={setEmail}
+          placeholder={strings.emailCaptureHint}
+          placeholderTextColor={palette.muted}
+          accessibilityLabel={strings.emailCaptureLabel}
+          maxLength={254}
+          editable={!saving}
+          returnKeyType="done"
+          onSubmitEditing={() => void submit()}
+          {...EMAIL_INPUT}
+          style={[styles.emailInput, { color: palette.text, backgroundColor: palette.page }, ui.fontFamily ? { fontFamily: ui.fontFamily } : null]}
+        />
+        <Pressable
+          onPress={() => void submit()}
+          disabled={saving}
+          accessibilityRole="button"
+          accessibilityLabel={strings.emailCaptureSave}
+          style={[styles.emailSave, { backgroundColor: palette.strong }]}
+        >
+          {saving ? <ActivityIndicator color={palette.onStrong} size="small" /> : <Txt style={{ color: palette.onStrong, fontWeight: '600' }}>{strings.emailCaptureSave}</Txt>}
+        </Pressable>
+      </View>
+      {error ? (
+        <Txt variant="small" tone="danger" accessibilityLiveRegion="polite">
+          {error}
+        </Txt>
+      ) : null}
+    </View>
+  );
+}
+
 function RatingCard({ onRate }: { onRate: (rating: number, comment?: string) => Promise<void> }) {
   const ui = useAgent44Ui();
   const { palette, strings } = ui;
@@ -328,6 +413,12 @@ const styles = StyleSheet.create({
   stars: { flexDirection: 'row', gap: 2 },
   // 44pt touch targets around 32pt stars.
   star: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  emailCard: { marginVertical: 12, padding: 16, paddingTop: 12, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, gap: 8 },
+  emailHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  emailClose: { width: 44, height: 44, marginEnd: -12, alignItems: 'center', justifyContent: 'center' },
+  emailRow: { flexDirection: 'row', gap: 8, marginTop: 2 },
+  emailInput: { flex: 1, minHeight: 44, borderRadius: 12, paddingHorizontal: 12, fontSize: 15 },
+  emailSave: { minHeight: 44, minWidth: 64, paddingHorizontal: 16, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   comment: { alignSelf: 'stretch', borderWidth: 1, borderRadius: 12, padding: 10, minHeight: 44, fontSize: 15 },
 });
 

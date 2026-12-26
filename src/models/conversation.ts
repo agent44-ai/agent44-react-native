@@ -41,6 +41,20 @@ export interface Conversation {
   ratingRequested: boolean;
   /** Who is writing a reply right now, as of the last load. */
   typing?: ConversationTyping;
+  /**
+   * agent44 asks for the user's email address here, so the team's reply reaches them after
+   * they've left: no address on file, open, waiting on the team, and the workspace asks.
+   * Save one with `conversations.saveEmail`.
+   */
+  askEmail: boolean;
+}
+
+/** An address saved with `conversations.saveEmail`. */
+export interface SavedEmail {
+  /** Where the team's replies go: the address sent, or one the contact already had confirmed. */
+  email: string;
+  /** The user has already clicked the link agent44 emails to confirm it. */
+  confirmed: boolean;
 }
 
 export interface Attachment {
@@ -137,6 +151,7 @@ export function parseConversation(json: Json): Conversation | undefined {
     lastMessageAt: date(json.last_message_at) ?? created,
     unread: bool(json.unread),
     ratingRequested: bool(json.rating_requested),
+    askEmail: bool(json.ask_email),
   };
   const subject = str(json.subject);
   if (subject !== undefined) out.subject = subject;

@@ -17,6 +17,7 @@ import {
   type Conversation,
   type Message,
   type MessageSource,
+  type SavedEmail,
   type SenderKind,
 } from '../models/conversation';
 import type { Agent44Event } from '../models/events';
@@ -613,6 +614,39 @@ export class ChatController {
     return this.conversation !== undefined && isClosed(this.conversation);
   }
 
+  /**
+   * Saves the address from the "Get the reply by email" card. It's kept by conversation for
+   * as long as the app runs, so the line saying where replies go stays after the next read
+   * stops asking.
+   */
+  async saveEmail(email: string): Promise<SavedEmail | undefined> {
+    const id = this.conversation?.id;
+    if (!id) return undefined;
+    const saved = await this.client.conversations.saveEmail(id, email);
+    savedEmails.set(id, saved);
+    this.changed();
+    return saved;
+  }
+
+  /** The address saved from this conversation's email card, if any. */
+  get savedEmail(): SavedEmail | undefined {
+    const id = this.conversation?.id;
+    return id ? savedEmails.get(id) : undefined;
+  }
+
+  /** Whether the user closed this conversation's email card. */
+  get emailCardDismissed(): boolean {
+    const id = this.conversation?.id;
+    return id ? dismissedEmailCards.has(id) : false;
+  }
+
+  dismissEmailCard(): void {
+    const id = this.conversation?.id;
+    if (!id) return;
+    dismissedEmailCards.add(id);
+    this.changed();
+  }
+
   async rate(rating: number, comment?: string): Promise<void> {
     const id = this.conversation?.id;
     if (!id) return;
@@ -620,6 +654,10 @@ export class ChatController {
     await this.refresh(true);
   }
 }
+
+/** Addresses saved from the email card, and the cards closed, by conversation, while the app runs. */
+const savedEmails = new Map<string, SavedEmail>();
+const dismissedEmailCards = new Set<string>();
 
 function fromLocal(m: LocalMessage, name: string | undefined, avatar: string | undefined): ChatEntry {
   return {

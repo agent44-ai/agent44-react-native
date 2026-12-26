@@ -79,6 +79,8 @@ export interface FieldContent {
   /** The answer already given, if any. */
   value?: string;
   required?: boolean;
+  /** `email` for a workflow's Email question (draw it with an email keyboard). */
+  format?: 'email';
 }
 
 /** Cards the user swipes through, each with links. */
@@ -220,6 +222,7 @@ export function parseMessageContent(json: Json): MessageContent | undefined {
         explain: strOr(json.explain, ''),
         ...(value !== undefined ? { value } : {}),
         required: bool(json.required),
+        ...(json.format === 'email' ? { format: 'email' as const } : {}),
       };
     }
     case 'carousel': {
@@ -292,6 +295,7 @@ export function messageContentToJson(content: MessageContent): Json {
         explain: content.explain,
         required: content.required ?? false,
         ...(content.value !== undefined ? { value: content.value } : {}),
+        ...(content.format !== undefined ? { format: content.format } : {}),
       };
     case 'carousel':
       return {

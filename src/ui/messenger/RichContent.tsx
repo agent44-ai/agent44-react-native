@@ -182,10 +182,18 @@ function Picker({ picker, busy, onChoose }: { picker: PickerContent; busy: boole
 function Field({ field, busy, onSubmit }: { field: FieldContent; busy: boolean; onSubmit?: RichContentProps['onSubmitField'] }) {
   const ui = useAgent44Ui();
   const [value, setValue] = useState('');
+  const [invalid, setInvalid] = useState(false);
   const answered = field.value !== undefined;
+  const email = field.format === 'email';
   const submit = () => {
     const v = value.trim();
-    if (v && onSubmit) onSubmit(field, v);
+    if (!v || !onSubmit) return;
+    if (email && !looksLikeEmail(v)) {
+      setInvalid(true);
+      return;
+    }
+    setInvalid(false);
+    onSubmit(field, v);
   };
   return (
     <View style={styles.gap}>
@@ -200,8 +208,9 @@ function Field({ field, busy, onSubmit }: { field: FieldContent; busy: boolean; 
           <TextInput
             value={value}
             onChangeText={setValue}
-            placeholder={field.explain}
+            placeholder={field.explain || (email ? ui.strings.emailCaptureHint : '')}
             placeholderTextColor={ui.palette.muted}
+            {...(email ? EMAIL_INPUT : {})}
             editable={!busy && !!onSubmit}
             onSubmitEditing={submit}
             returnKeyType="send"
@@ -219,9 +228,26 @@ function Field({ field, busy, onSubmit }: { field: FieldContent; busy: boolean; 
           </Pressable>
         </View>
       )}
+      {invalid && !answered ? (
+        <Txt variant="small" tone="danger" accessibilityLiveRegion="polite">
+          {ui.strings.emailCaptureInvalid}
+        </Txt>
+      ) : null}
     </View>
   );
 }
+
+/** What an email field asks of the keyboard and autofill. */
+export const EMAIL_INPUT = {
+  keyboardType: 'email-address',
+  autoComplete: 'email',
+  textContentType: 'emailAddress',
+  autoCapitalize: 'none',
+  autoCorrect: false,
+} as const;
+
+/** A quick check before sending: agent44 checks the address properly and answers 422 otherwise. */
+export const looksLikeEmail = (value: string): boolean => value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
 function Carousel({ carousel }: { carousel: CarouselContent }) {
   const ui = useAgent44Ui();
